@@ -1,0 +1,125 @@
+# spec.yaml 예시 — template-analyzer 가 이 형식으로 각 학회지 폴더에 만든다.
+#
+# 지원하는 check type (scripts/check_spec.py):
+#   title_words        {max}                         제목 단어 수 (lang: en|ko 선택)
+#   abstract_words     {max, min, lang}              초록 단어 수 (lang: en|ko|any)
+#   abstract_chars     {max, min, lang, include_spaces}  초록 글자 수 (국문 초록 자수 제한용)
+#   keywords_count     {min, max, lang}              키워드 개수
+#   body_words         {max, scope: body|total}      단어 수 (body: 초록·참고문헌 제외 / total: 참고문헌만 제외)
+#   max_pages          {max}                         쪽수 (docx 는 LibreOffice 로 PDF 변환, LaTeX 는 --pdf)
+#   sections_order     {required: [정규식...]}       1수준 제목이 이 순서로 존재
+#   contains           {pattern, scope: any|headings}  필수 문구/섹션 존재 (정규식)
+#   figure_numbering   {}                            그림 캡션 번호 1..N 연속, 본문에서 언급되는지
+#   table_numbering    {}                            표 캡션 번호 1..N 연속, 본문에서 언급되는지
+#   caption_format     {target: figure|table, regex} 모든 캡션이 형식 정규식과 일치
+#   citations_match    {}                            번호식 인용 [n] ↔ 참고문헌 목록 대응 (LaTeX 는 \cite 키)
+#   references_count   {min, max}                    참고문헌 개수
+#   docx_styles_used   {styles: [...]}               docx 에 해당 스타일이 실제로 쓰였는지 (양식 스타일 적용 확인)
+# check 가 없는 규칙은 verifier 가 직접 확인한다 (보고서에 MANUAL 로 표시).
+
+journal: "예시학회지 (Journal of Example Society)"
+format:
+  type: docx                      # docx | latex
+  template: journals/_example/template.docx
+  # latex 이면: main_tex: journals/<j>/template.tex, class: journals/<j>/xxx.cls, bst: journals/<j>/xxx.bst
+
+# docx 전용: pandoc 기본 스타일 → 학회 양식 스타일 (inspect_template.py 출력의 실제 이름)
+style_map:
+  Title: "논문제목"
+  Author: "저자"
+  Abstract: "초록본문"
+  Heading 1: "장제목"
+  Heading 2: "절제목"
+  First Paragraph: "본문"
+  Body Text: "본문"
+  Caption: "캡션"
+  Image Caption: "캡션"
+  Table Caption: "캡션"
+  Bibliography: "참고문헌"
+
+rules:
+  - id: TTL-01
+    category: title
+    rule: "영문 제목은 20단어 이내"
+    source: "guidelines.pdf p.1 §2"
+    check: {type: title_words, max: 20, lang: en}
+
+  - id: ABS-01
+    category: abstract
+    rule: "영문 초록 250단어 이내"
+    source: "guidelines.pdf p.2 §3.1"
+    check: {type: abstract_words, max: 250, lang: en}
+
+  - id: ABS-02
+    category: abstract
+    rule: "국문 초록 600자 이내 (공백 포함)"
+    source: "guidelines.pdf p.2 §3.1"
+    check: {type: abstract_chars, max: 600, lang: ko, include_spaces: true}
+
+  - id: KEY-01
+    category: keywords
+    rule: "영문 키워드 4~6개"
+    source: "guidelines.pdf p.2 §3.2"
+    check: {type: keywords_count, min: 4, max: 6, lang: en}
+
+  - id: SEC-01
+    category: structure
+    rule: "서론-본론-결론 순서, 마지막에 후기(사사)와 참고문헌"
+    source: "guidelines.pdf p.3 §4"
+    check:
+      type: sections_order
+      required: ["서\\s*론|introduction", "결\\s*론|conclusion", "후\\s*기|acknowledg", "참\\s*고\\s*문\\s*헌|references"]
+
+  - id: FIG-01
+    category: figures
+    rule: "그림은 'Fig. 1' 형식, 캡션은 그림 아래, 영문"
+    source: "template.docx 예시 / guidelines.pdf p.4 §5"
+    check: {type: caption_format, target: figure, regex: "^Fig\\. \\d+\\. "}
+
+  - id: FIG-02
+    category: figures
+    rule: "그림 번호는 1부터 연속, 본문에서 모두 인용"
+    source: "guidelines.pdf p.4 §5"
+    check: {type: figure_numbering}
+
+  - id: FIG-03
+    category: figures
+    rule: "캡션은 그림 아래에 둔다"
+    source: "guidelines.pdf p.4 §5"
+    # check 없음 → verifier 가 직접 확인
+
+  - id: TBL-01
+    category: tables
+    rule: "표는 'Table 1' 형식, 캡션은 표 위"
+    source: "guidelines.pdf p.4 §5"
+    check: {type: caption_format, target: table, regex: "^Table \\d+\\. "}
+
+  - id: REF-01
+    category: references
+    rule: "참고문헌은 본문 인용 순서대로 번호, 본문은 [1] 형식"
+    source: "guidelines.pdf p.5 §6"
+    check: {type: citations_match}
+    examples:
+      - "[1] Hong, G. D., and Kim, C. S., \"Title of Paper,\" Journal of the Example Society, Vol. 10, No. 2, 2020, pp. 100~110."
+
+  - id: LEN-01
+    category: length
+    rule: "전체 12쪽 이내"
+    source: "guidelines.pdf p.1 §1"
+    check: {type: max_pages, max: 12}
+
+  - id: MAN-01
+    category: required
+    rule: "이해상충(Conflict of Interest) 문구 필수"
+    source: "guidelines.pdf p.6 §8"
+    check: {type: contains, pattern: "conflict of interest|이해\\s*상충"}
+
+  - id: FMT-01
+    category: layout
+    rule: "본문 10pt, 2단, 행간 160%"
+    source: "template.docx"
+    check: {type: docx_styles_used, styles: ["본문", "장제목"]}
+
+unspecified:
+  - "그림 해상도 기준"
+  - "단위 표기 규칙"
