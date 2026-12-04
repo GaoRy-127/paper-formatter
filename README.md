@@ -23,28 +23,28 @@ pip install -r requirements.txt          # python-docx, pyyaml, pypdf
 ## 2. 파일 넣기
 ```
 manuscript/paper.docx            # 원고 (또는 paper.tex + 그림, paper.md). HWP 는 DOCX 로 저장해서
-journals/ksas/template.docx      # 학회 양식 (LaTeX 면 .cls/.bst/예제 .tex 를 폴더째)
-journals/ksas/guidelines.pdf     # 투고 규정 (웹페이지면 PDF 로 저장하거나 URL 을 guidelines.txt 에)
+journals/sample/template.docx      # 학회 양식 (LaTeX 면 .cls/.bst/예제 .tex 를 폴더째)
+journals/sample/guidelines.pdf     # 투고 규정 (웹페이지면 PDF 로 저장하거나 URL 을 guidelines.txt 에)
 ```
 학회지마다 `journals/` 아래에 폴더를 하나씩 만듭니다. `journals/_example/spec.yaml` 은 형식 예시입니다.
 
 ## 3. 실행
 ```
-> /journal-format ksas
+> /journal-format sample
 ```
 1. 처음이면 spec.yaml 을 만들고 요약을 보여줍니다 → 숫자 규칙(분량·초록 길이)과 `unspecified` 항목만 확인하면 됩니다.
 2. 변환 → 검증 → 수정을 반복합니다.
-3. 결과: `output/ksas/` 에 `paper.docx`(또는 `.tex`+`.pdf`), `changes.md`, `proposals.md`, `verify_report.md`
+3. 결과: `output/sample/` 에 `paper.docx`(또는 `.tex`+`.pdf`), `changes.md`, `proposals.md`, `verify_report.md`
 
 `proposals.md` 에는 초록 축약안, 섹션 구조 변경, 누락된 서지 정보처럼 **내용을 바꿔야 하는 항목**이 들어갑니다.
 에이전트는 이런 변경을 스스로 하지 않고 승인을 기다립니다.
 
 ## 4. 검사 스크립트 단독 사용
 ```bash
-python scripts/inspect_template.py journals/ksas/template.docx
-python scripts/check_spec.py  --spec journals/ksas/spec.yaml --doc output/ksas/paper.docx --out output/ksas/_auto_check
-python scripts/diff_content.py --orig manuscript/paper.docx --new output/ksas/paper.docx --spec journals/ksas/spec.yaml --out output/ksas/_content_diff
-python scripts/apply_styles.py --in output/ksas/_pandoc.docx --spec journals/ksas/spec.yaml --out output/ksas/paper.docx
+python scripts/inspect_template.py journals/sample/template.docx
+python scripts/check_spec.py  --spec journals/sample/spec.yaml --doc output/sample/paper.docx --out output/sample/_auto_check
+python scripts/diff_content.py --orig manuscript/paper.docx --new output/sample/paper.docx --spec journals/sample/spec.yaml --out output/sample/_content_diff
+python scripts/apply_styles.py --in output/sample/_pandoc.docx --spec journals/sample/spec.yaml --out output/sample/paper.docx
 ```
 | 스크립트 | 하는 일 |
 |---|---|
